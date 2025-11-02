@@ -7,32 +7,24 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import com.example.chatbot.service.ChatbotService;
 
-
 @Controller
 public class ChatController {
 
     @Autowired
     private ChatbotService chatBotService;
-    
-    @PostMapping("/chat")
-    public String chat(@RequestParam("message") String message, Model model) {
-        String response = chatBotService.handleInput(message);
-        model.addAttribute("response", response);
-        return "chat";
-    }
 
-    @ModelAttribute("questions")
-    public List<String> questions(){
-        List<String> questions = chatBotService.getAllQuestions();
-        return questions;
-    }
-    
+    // Serves the chat page with available questions
     @GetMapping("/chat")
     public String showChatForm(Model model) {
-    	@SuppressWarnings("unused")
-		List<String> questions = chatBotService.getAllQuestions();
-        model.addAttribute("message", new String());
-        return "chat";
+        List<String> questions = chatBotService.getAllQuestions();
+        model.addAttribute("questions", questions);
+        return "chat"; // Thymeleaf template
     }
-    
+
+    // Returns only the plain text answer for Ajax requests
+    @GetMapping(value = "/getAnswer", produces = "text/plain;charset=UTF-8")
+    @ResponseBody
+    public String getAnswer(@RequestParam("question") String question) {
+        return chatBotService.handleInput(question);
+    }
 }

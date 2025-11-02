@@ -1,58 +1,223 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
-<title>Chat</title>
-<style>
-body{
-font-family: Arial, sans-serif;
-}
-p{
-color: #2196f3;
-font-weight: bold;
-font-size: large;
-max-width: fit-content;
-padding: 10px;
-}
-h1,
-h2 {
-color: #212529;
-}
-input {
-width: 20%;
-padding: 5px 15px;
-margin: 8px 0;
-box-sizing: border-box;
-border: 2px solid #293241;
-border-radius: 4px;
-}
-button {
-background-color: #293241;
-border: 1px solid #293241;
-color: white;
-padding: 5px 15px;
-border-radius: 4px;
-text-align: center;
-text-decoration: none;
-font-size: 16px;
-cursor: pointer;
-}
-li{
-color: #495057;
-}  
-</style>
-</head>
-<body>
-<h1>Chat with our bot</h1>
-<form method="post" action="#">
-<label for="message">Your message:</label>
-<input type="text" id="message" name="message">
-<button type="submit">Send</button>
-</form>
-<p th:if="${response}" th:text="${response}">Bot response will appear here</p>
-<h2>Possible questions:</h2>
-<ul>
-<li th:each="question : ${questions}" th:text="${question}"></li>
-</ul>
+  <meta charset="UTF-8">
+  <title>Chat with our Bot</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #f7f9fc;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
 
+    header {
+      background-color: #293241;
+      color: white;
+      text-align: center;
+      padding: 15px;
+      font-size: 22px;
+      font-weight: 600;
+    }
+
+    .tab-container {
+      display: flex;
+      background-color: #e0e0e0;
+    }
+
+    .tab {
+      flex: 1;
+      text-align: center;
+      padding: 10px;
+      cursor: pointer;
+      background-color: #e0e0e0;
+      border-bottom: 3px solid transparent;
+      font-weight: 500;
+      transition: 0.2s;
+    }
+
+    .tab.active {
+      background-color: #ffffff;
+      border-bottom: 3px solid #3d5a80;
+      color: #3d5a80;
+    }
+
+    .tab-content {
+      flex: 1;
+      display: none;
+      height: calc(100vh - 130px);
+      overflow-y: auto;
+      background: #ffffff;
+    }
+
+    .tab-content.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chat-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .message {
+      margin: 8px 0;
+      padding: 10px 15px;
+      border-radius: 12px;
+      max-width: 70%;
+      font-size: 16px;
+      line-height: 1.4;
+    }
+
+    .user-message {
+      background-color: #3d5a80;
+      color: white;
+      align-self: flex-end;
+    }
+
+    .bot-message {
+      background-color: #e8e8e8;
+      color: #333;
+      align-self: flex-start;
+    }
+
+    .input-container {
+      display: flex;
+      padding: 10px;
+      background-color: #ffffff;
+      border-top: 1px solid #ddd;
+    }
+
+    .input-container input {
+      flex: 1;
+      padding: 12px;
+      font-size: 16px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      outline: none;
+    }
+
+    .input-container button {
+      background-color: #3d5a80;
+      border: none;
+      color: white;
+      padding: 12px 20px;
+      margin-left: 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+
+    .input-container button:hover {
+      background-color: #293241;
+    }
+
+    .questions-list {
+      padding: 20px;
+    }
+
+    .questions-list h3 {
+      color: #3d5a80;
+      margin-bottom: 10px;
+    }
+
+    .questions-list li {
+      color: #293241;
+      font-size: 16px;
+      margin-bottom: 6px;
+    }
+  </style>
+</head>
+
+<body>
+  <header>Chat with our Bot 🤖</header>
+
+  <div class="tab-container">
+    <div class="tab active" onclick="switchTab('chatTab')">Chat</div>
+    <div class="tab" onclick="switchTab('questionsTab')">Questions</div>
+  </div>
+
+  <!-- Chat Tab -->
+  <div id="chatTab" class="tab-content active">
+    <div class="chat-container" id="chatBox">
+      <div class="bot-message message">Hello! How can I help you today?</div>
+    </div>
+
+    <div class="input-container">
+      <input type="text" id="message" placeholder="Type your message..." autocomplete="off">
+      <button type="button" onclick="sendMessage()">Send</button>
+    </div>
+  </div>
+
+  <!-- Questions Tab -->
+  <div id="questionsTab" class="tab-content">
+    <div class="questions-list">
+      <h3>Try asking:</h3>
+      <ul>
+        <li th:each="question : ${questions}" th:text="${question}"></li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    // Switch Tabs
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+      event.target.classList.add('active');
+      document.getElementById(tabId).classList.add('active');
+    }
+
+    // Send message dynamically
+    async function sendMessage() {
+      const input = document.getElementById("message");
+      const chatBox = document.getElementById("chatBox");
+      const userMessage = input.value.trim();
+      if (userMessage === "") return;
+
+      // Display user message
+      const userMsgDiv = document.createElement("div");
+      userMsgDiv.classList.add("message", "user-message");
+      userMsgDiv.textContent = userMessage;
+      chatBox.appendChild(userMsgDiv);
+      input.value = "";
+
+      // Auto scroll
+      chatBox.scrollTop = chatBox.scrollHeight;
+
+      // Send to backend
+      try {
+        const response = await fetch("/getAnswer?question=" + encodeURIComponent(userMessage));
+
+        const botReply = await response.text();
+
+        const botMsgDiv = document.createElement("div");
+        botMsgDiv.classList.add("message", "bot-message");
+        botMsgDiv.textContent = botReply;
+        chatBox.appendChild(botMsgDiv);
+
+        chatBox.scrollTop = chatBox.scrollHeight;
+      } catch (error) {
+        const errorDiv = document.createElement("div");
+        errorDiv.classList.add("message", "bot-message");
+        errorDiv.textContent = "⚠️ Error contacting the bot.";
+        chatBox.appendChild(errorDiv);
+      }
+    }
+
+    // Allow "Enter" key to send
+    document.getElementById("message").addEventListener("keypress", function(e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+  </script>
 </body>
 </html>
